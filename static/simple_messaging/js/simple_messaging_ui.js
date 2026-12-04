@@ -30,6 +30,7 @@ $(document).ready(function () {
 
   const loadMessages = function (messages, loadMore = false, since = 0) {
     const toScroll = []
+    const noScroll = []
 
     const scrollTo = {}
 
@@ -176,6 +177,12 @@ $(document).ready(function () {
       }
     })
 
+    for (const channel of window.simpleMessagingChannels) {
+      if(toScroll.includes(channel[0]) === false) {
+        noScroll.push(channel[0])
+      }
+    }
+
     toScroll.forEach(function (channel) {
       if (loadMore) {
         let itemHtml = ''
@@ -194,7 +201,8 @@ $(document).ready(function () {
         $('#message_box_' + channel).append(itemHtml)
         $('.loading_spinner').hide()
 
-        $('.button_load_messages').click(function (event) {
+        $('.button_load_messages').off('click')
+        $('.button_load_messages').on('click', (event) => {
           event.preventDefault()
 
           $('.loading_message').html('Loading older messages&#8230;')
@@ -225,6 +233,40 @@ $(document).ready(function () {
       } else {
         $('#message_box_' + channel).each((index, element) => {
           $(element).scrollTop($(element).scrollHeight)
+        })
+      }
+    })
+
+    noScroll.forEach(function (channel) {
+      const existingHtml = $(`#message_box_${channel}`).html()
+
+      if ($('#message_box_' + channel).html().trim() === '') {
+        let itemHtml = ''
+
+        itemHtml += '<div class="row mt-3 messages_load_more" data-timestamp="0">'
+        itemHtml += '  <div class="col-md-12" style="padding-bottom: 16px;">'
+        itemHtml += '    <center>'
+        itemHtml += '      <button class="btn btn-dark button_load_messages" type="button">'
+        itemHtml += '        <span class="spinner-grow spinner-grow-sm loading_spinner" role="status" aria-hidden="true"></span>'
+        itemHtml += '        <span class="sr-only loading_message">Load older messages</span>'
+        itemHtml += '      </button>'
+        itemHtml += '    <center>'
+        itemHtml += '  </div>'
+        itemHtml += '</div>'
+
+        $('#message_box_' + channel).append(itemHtml)
+        $('.loading_spinner').hide()
+
+        $('.button_load_messages').off('click')
+        $('.button_load_messages').on('click', (event) => {
+          event.preventDefault()
+
+          $('.loading_message').html('Loading older messages&#8230;')
+          $('.loading_spinner').show()
+
+          fetchMessages(window.lastPhone, function () {
+            $('.messages_load_more').hide()
+          }, -1)
         })
       }
     })
@@ -357,10 +399,13 @@ $(document).ready(function () {
   $('.simple_message_ui_box').height($(window).height() - controlHeight)
 
   $('.simple_message_ui_box').click(function (event) {
-    $('.simple_message_ui_box').removeClass('border-primary')
+    $('.simple_message_ui_box').addClass('bg-secondary-subtle')
+    $('.simple_message_ui_box').removeClass('border-secondary')
     $('.simple_message_ui_box').removeClass('border-3')
 
-    $(this).addClass('border-primary')
+    $(this).removeClass('bg-secondary-subtle')
+    $(this).addClass('bg-white')
+    $(this).addClass('border-secondary')
     $(this).addClass('border-3')
 
     window.selectedMessagingChannel = $(this).attr('id').replace('message_box_', '')

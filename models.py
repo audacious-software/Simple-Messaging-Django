@@ -499,8 +499,57 @@ class OutgoingMessageMedia(models.Model):
     content_file = models.FileField(upload_to='outgoing_message_media', null=True, blank=True)
     content_type = models.CharField(max_length=128, default='application/octet-stream')
 
+class IncomingMessagesManager(models.Manager): # pylint: disable=too-few-public-methods
+    def messages_from_sender(self, sender, lookup_key=None, as_of=None, since=None, **kwargs):
+        found = []
+
+        hash_prefix = ''
+
+        if hasattr(settings, 'SIMPLE_MESSAGING_LOOKUP_HASH_PREFIX'):
+            hash_prefix = settings.SIMPLE_MESSAGING_LOOKUP_HASH_PREFIX
+
+        hash_obj = hashlib.sha256()
+        hash_obj.update(('%s%s' % (hash_prefix, sender)).encode('utf-8'))
+
+        hash_lookup = hash_obj.hexdigest()
+
+        query = Q(lookup_key=None)
+
+        if lookup_key is not None:
+            query = query | Q(lookup_key=lookup_key)
+        else:
+            query = query | Q(lookup_key=hash_lookup)
+
+        if as_of is not None:
+            query = query & Q(receive_date__lte=as_of)
+
+        if since is not None:
+            query = query & Q(receive_date__gte=since)
+
+        if len(kwargs) > 0: # pylint: disable=len-as-condition
+            query = query & Q(**kwargs)
+
+        message_query = self.filter(query)
+
+        for message in message_query:
+            if message.lookup_key is None:
+                message_sender = message.current_sender()
+
+                if sender == message_sender:
+                    message.lookup_key = hash_lookup
+                    message.save()
+
+                    found.append(message)
+
+            elif message.lookup_key == hash_lookup:
+                found.append(message)
+
+        return sorted(found, key=lambda message: message.receive_date)
+
 @python_2_unicode_compatible
 class IncomingMessage(models.Model):
+    objects = IncomingMessagesManager()
+
     sender = models.CharField(max_length=256)
     recipient = models.CharField(max_length=256)
 
@@ -620,6 +669,9 @@ class IncomingMessage(models.Model):
                 pass
 
         return urls
+
+
+
 
 class IncomingMessageMedia(models.Model):
     message = models.ForeignKey(IncomingMessage, related_name='media', on_delete=models.CASCADE)
