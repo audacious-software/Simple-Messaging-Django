@@ -252,7 +252,7 @@ def extract_reactions(message): # pylint: disable=too-many-branches
         if re.match('^Removed a .* from “', cleaned_text):
             reaction_tokens = message.replace('Removed a ', '').split(' from ')
 
-            reactions.append(reaction_tokens[0].strip())
+            reactions.append('-%s' % reaction_tokens[0].strip())
 
     print('[5] reactions: %s' % json.dumps(reactions))
 
