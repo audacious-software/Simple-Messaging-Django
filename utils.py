@@ -1,7 +1,6 @@
 # pylint: disable=no-member, len-as-condition
 # coding: utf-8
 
-import json
 import math
 import re
 
