@@ -11,12 +11,12 @@ import six
 from django.conf import settings
 
 ADD_EMOJI_REACT_PATTERNS = (
-    '^Reacted \|EMOJI\| to “.*”$',
-    '^\|EMOJI\| to “.*”$',
+    r'^Reacted \|EMOJI\| to “.*”$',
+    r'^\|EMOJI\| to “.*”$',
 )
 
 REMOVE_EMOJI_REACT_PATTERNS = (
-    '^Removed \|EMOJI\| from “.*”$',
+    r'^Removed \|EMOJI\| from “.*”$',
 )
 
 def byte_len(string_obj):
