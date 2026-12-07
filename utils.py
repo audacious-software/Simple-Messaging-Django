@@ -210,7 +210,7 @@ def extract_reactions(message): # pylint: disable=too-many-branches
 
     for pattern in ADD_EMOJI_REACT_PATTERNS:
         if re.match(pattern, cleaned_text):
-            print('[1.5] match pattern: %s (%s)' % (pattern, cleaned_text)
+            print('[1.5] match pattern: %s (%s)' % (pattern, cleaned_text))
 
             for token in emoji.analyze(message):
                 if (token.value.emoji in reactions) is False:
@@ -221,6 +221,8 @@ def extract_reactions(message): # pylint: disable=too-many-branches
     if len(reactions) == 0:
         for pattern in REMOVE_EMOJI_REACT_PATTERNS:
             if re.match(pattern, cleaned_text):
+                print('[2.5] match pattern: %s (%s)' % (pattern, cleaned_text))
+                
                 for token in emoji.analyze(message):
                     if (token.value.emoji in reactions) is False:
                         reactions.append('-%s' % token.value.emoji)
