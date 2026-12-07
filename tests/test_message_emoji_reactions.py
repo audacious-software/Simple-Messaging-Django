@@ -1,4 +1,5 @@
 # pylint: disable=line-too-long, no-member
+# -*- coding: utf-8 -*-
 
 from django.test import TestCase
 
