@@ -178,7 +178,7 @@ $(document).ready(function () {
     })
 
     for (const channel of window.simpleMessagingChannels) {
-      if(toScroll.includes(channel[0]) === false) {
+      if (toScroll.includes(channel[0]) === false) {
         noScroll.push(channel[0])
       }
     }
@@ -238,8 +238,6 @@ $(document).ready(function () {
     })
 
     noScroll.forEach(function (channel) {
-      const existingHtml = $(`#message_box_${channel}`).html()
-
       if ($('#message_box_' + channel).html().trim() === '') {
         let itemHtml = ''
 
