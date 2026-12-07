@@ -338,15 +338,14 @@ def simple_messaging_send_json(request): # pylint: disable=too-many-locals, too-
             media.content_file.save(outgoing_file.name, outgoing_file)
 
         for app in settings.INSTALLED_APPS:
-            if real_phone is None:
-                try:
-                    message_module = importlib.import_module('.simple_messaging_api', package=app)
+            try:
+                message_module = importlib.import_module('.simple_messaging_api', package=app)
 
-                    real_phone = message_module.annotate_messsage(outgoing, request.POST)
-                except ImportError:
-                    pass
-                except AttributeError:
-                    pass
+                message_module.annotate_messsage(outgoing, request.POST)
+            except ImportError:
+                pass
+            except AttributeError:
+                pass
 
         call_command('simple_messaging_send_pending_messages')
 

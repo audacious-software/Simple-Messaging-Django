@@ -206,28 +206,18 @@ def extract_reactions(message): # pylint: disable=too-many-branches
 
     cleaned_text = emoji.replace_emoji(message, replace='|EMOJI|')
 
-    print('[1] reactions: %s' % json.dumps(reactions))
-
     for pattern in ADD_EMOJI_REACT_PATTERNS:
         if re.match(pattern, cleaned_text):
-            print('[1.5] match pattern: %s (%s)' % (pattern, cleaned_text))
-
             for token in emoji.analyze(message):
                 if (token.value.emoji in reactions) is False:
                     reactions.append(token.value.emoji)
 
-    print('[2] reactions: %s' % json.dumps(reactions))
-
     if len(reactions) == 0:
         for pattern in REMOVE_EMOJI_REACT_PATTERNS:
             if re.match(pattern, cleaned_text):
-                print('[2.5] match pattern: %s (%s)' % (pattern, cleaned_text))
-
                 for token in emoji.analyze(message):
                     if (token.value.emoji in reactions) is False:
                         reactions.append('-%s' % token.value.emoji)
-
-    print('[3] reactions: %s' % json.dumps(reactions))
 
     if len(reactions) == 0:
         if re.match('^Reacted with a sticker to “.*”$', cleaned_text):
@@ -246,14 +236,10 @@ def extract_reactions(message): # pylint: disable=too-many-branches
         if re.match('^Loved “.*”$', cleaned_text):
             reactions.append('love')
 
-    print('[4] reactions: %s' % json.dumps(reactions))
-
     if len(reactions) == 0:
         if re.match('^Removed a .* from “', cleaned_text):
             reaction_tokens = message.replace('Removed a ', '').split(' from ')
 
             reactions.append('-%s' % reaction_tokens[0].strip())
-
-    print('[5] reactions: %s' % json.dumps(reactions))
 
     return reactions
