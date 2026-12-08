@@ -48,6 +48,9 @@ def simple_messaging_ui(request): # pylint:disable=too-many-branches, too-many-s
         'media_enabled': True,
     }
 
+    if ' ' in context['identifier']:
+        context['identifier'] = context['identifier'].replace(' ', '+')
+
     precomposed = []
 
     channels = []
