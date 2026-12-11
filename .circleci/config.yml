@@ -2,7 +2,7 @@ version: 2.1
 
 orbs:
   python: circleci/python@4.0.1
-  node: circleci/node@5.0.3
+  node: circleci/node@7.3.0
 
 workflows:
   build:
@@ -18,7 +18,6 @@ workflows:
 
 jobs:
   build-314:
-    resource_class: medium+
     docker:
 
       - image: cimg/python:3.14
@@ -34,7 +33,7 @@ jobs:
       - node/install
       - checkout
       - restore_cache:
-          key: venv-314-{{ .Branch }}-{{ checksum "requirements.txt" }}
+          key: venv-314-{{ .Branch }}-{{ checksum "requirements.txt" }}-dep
       - run:
           name: Validate Javascript code
           command: |
@@ -77,7 +76,7 @@ jobs:
             pylint simple_messaging
             bandit -r .
       - save_cache:
-          key: venv-314-{{ .Branch }}-{{ checksum "/home/circleci/sm/simple_messaging/requirements.txt" }}
+          key: venv-314-{{ .Branch }}-{{ checksum "/home/circleci/sm/simple_messaging/requirements.txt" }}-dep
           paths:
             - "/home/circleci/venv"
       - store_test_results:
@@ -87,7 +86,6 @@ jobs:
           destination: python_app
 
   build-312:
-    resource_class: medium+
     docker:
 
       - image: cimg/python:3.12
@@ -156,7 +154,6 @@ jobs:
           destination: python_app
 
   build-310:
-    resource_class: medium+
     docker:
 
       - image: cimg/python:3.10
@@ -225,7 +222,6 @@ jobs:
           destination: python_app
 
   build-39:
-    resource_class: medium+
     docker:
       - image: cimg/python:3.9
       - image: cimg/postgres:12.18-postgis
@@ -293,7 +289,6 @@ jobs:
           destination: python_app
 
   build-38:
-    resource_class: medium+
     docker:
       - image: cimg/python:3.8
       - image: cimg/postgres:12.18-postgis
@@ -361,7 +356,6 @@ jobs:
           destination: python_app
 
   build-37:
-    resource_class: medium+
     docker:
       - image: cimg/python:3.7
       - image: cimg/postgres:9.6.24-postgis
@@ -429,7 +423,6 @@ jobs:
           destination: python_app
 
   build-36:
-    resource_class: medium+
     docker:
       - image: cimg/python:3.6
       - image: cimg/postgres:9.6.24-postgis
@@ -497,7 +490,6 @@ jobs:
           destination: python_app
 
   build-27:
-    resource_class: medium+
     docker:
       - image: cimg/python:2.7
       - image: cimg/postgres:9.6.24-postgis
