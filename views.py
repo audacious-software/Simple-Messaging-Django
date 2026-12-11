@@ -48,6 +48,9 @@ def simple_messaging_ui(request): # pylint:disable=too-many-branches, too-many-s
         'media_enabled': True,
     }
 
+    if ' ' in context['identifier']:
+        context['identifier'] = context['identifier'].replace(' ', '+')
+
     precomposed = []
 
     channels = []
@@ -199,74 +202,65 @@ def simple_messaging_add_label_json(request):
 def simple_messaging_messages_json(request): # pylint: disable=too-many-branches
     messages = []
 
-    phone = request.POST.get('phone', request.GET.get('phone', ''))
-    since = float(request.POST.get('since', request.GET.get('since', '0')))
+    destination = request.POST.get('destination', request.GET.get('destination', None))
 
-    start_time = arrow.get(since).datetime
-
-    real_phone = None
-
-    for app in settings.INSTALLED_APPS:
-        if real_phone is None:
-            try:
-                message_module = importlib.import_module('.simple_messaging_api', package=app)
-
-                real_phone = message_module.fetch_phone_number(phone)
-            except ImportError:
-                pass
-            except AttributeError:
-                pass
-
-    if real_phone is not None:
-        phone = real_phone
-
-    destination = phone
-
-    try:
-        if hasattr(settings, 'PHONE_REGION'):
-            parsed = phonenumbers.parse(phone, settings.PHONE_REGION)
-
-            destination = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
-    except phonenumbers.NumberParseException:
-        pass
-
-    for message in IncomingMessage.objects.filter(receive_date__gt=start_time):
-        if message.current_sender() == destination:
-            media_urls = message.media_urls()
-
-            messages.append({
-                'direction': 'from-user',
-                'channel': 'simple_messaging_ui_default',
-                'sender': destination,
-                'message': message.current_message(),
-                'timestamp': arrow.get(message.receive_date).float_timestamp,
-                'media_urls': media_urls,
-                'message_id': message.pk,
-                'labels': message.fetch_labels(),
-                'error': False,
-                'ui_details': [],
-            })
-
-    for message in OutgoingMessage.objects.filter(sent_date__gt=start_time):
-        if message.current_destination() == destination:
-            messages.append({
-                'direction': 'from-system',
-                'channel': 'simple_messaging_ui_default',
-                'recipient': destination,
-                'message': message.current_message(),
-                'timestamp': arrow.get(message.sent_date).float_timestamp,
-                'media_urls': message.media_urls(),
-                'message_id': message.pk,
-                'labels': message.fetch_labels(),
-                'error': message.errored,
-                'ui_details': [],
-            })
+    if destination is None:
+        destination = request.POST.get('phone', request.GET.get('phone', ''))
 
     for app in settings.INSTALLED_APPS:
         try:
             message_module = importlib.import_module('.simple_messaging_api', package=app)
 
-            message_module.update_last_console_view(phone)
+            real_destination = message_module.fetch_destination(destination)
+
+            if real_destination is not None:
+                destination = real_destination
+
+                break
+        except ImportError:
+            pass
+        except AttributeError:
+            pass
+
+    since = float(request.POST.get('since', request.GET.get('since', '0')))
+
+    start_time = arrow.get(since).datetime
+
+    for message in IncomingMessage.objects.messages_from_sender(destination, since=start_time,):
+        media_urls = message.media_urls()
+
+        messages.append({
+            'direction': 'from-user',
+            'channel': 'simple_messaging_ui_default',
+            'sender': message.current_sender(),
+            'message': message.current_message(),
+            'timestamp': arrow.get(message.receive_date).float_timestamp,
+            'media_urls': media_urls,
+            'message_id': message.pk,
+            'labels': message.fetch_labels(),
+            'error': False,
+            'ui_details': [],
+        })
+
+    for message in OutgoingMessage.objects.messages_to_destination(destination, since=start_time, include_unsent=True):
+        messages.append({
+            'direction': 'from-system',
+            'channel': 'simple_messaging_ui_default',
+            'recipient': message.current_destination(),
+            'message': message.current_message(),
+            'timestamp': arrow.get(message.sent_date).float_timestamp,
+            'media_urls': message.media_urls(),
+            'message_id': message.pk,
+            'labels': message.fetch_labels(),
+            'error': message.errored,
+            'ui_details': [],
+        })
+
+    for app in settings.INSTALLED_APPS:
+        try:
+            message_module = importlib.import_module('.simple_messaging_api', package=app)
+
+            message_module.update_last_console_view(destination)
         except ImportError:
             pass
         except AttributeError:
@@ -291,30 +285,28 @@ def simple_messaging_send_json(request): # pylint: disable=too-many-locals, too-
     }
 
     if request.method == 'POST':
-        phone = request.POST.get('phone', '')
+        destination = request.POST.get('destination', request.GET.get('destination', None))
+
+        if destination is None:
+            destination = request.POST.get('phone', request.GET.get('phone', ''))
+
         message = request.POST.get('message', '')
 
-        real_phone = None
-
         for app in settings.INSTALLED_APPS:
-            if real_phone is None:
-                try:
-                    message_module = importlib.import_module('.simple_messaging_api', package=app)
+            try:
+                message_module = importlib.import_module('.simple_messaging_api', package=app)
 
-                    real_phone = message_module.fetch_phone_number(phone)
-                except ImportError:
-                    pass
-                except AttributeError:
-                    pass
+                destination = message_module.fetch_destination(destination)
 
-        if real_phone is not None:
-            phone = real_phone
-
-        destination = phone
+                break
+            except ImportError:
+                pass
+            except AttributeError:
+                pass
 
         try:
             if hasattr(settings, 'PHONE_REGION'):
-                parsed = phonenumbers.parse(phone, settings.PHONE_REGION)
+                parsed = phonenumbers.parse(destination, settings.PHONE_REGION)
                 destination = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
         except phonenumbers.NumberParseException:
             pass
@@ -349,15 +341,14 @@ def simple_messaging_send_json(request): # pylint: disable=too-many-locals, too-
             media.content_file.save(outgoing_file.name, outgoing_file)
 
         for app in settings.INSTALLED_APPS:
-            if real_phone is None:
-                try:
-                    message_module = importlib.import_module('.simple_messaging_api', package=app)
+            try:
+                message_module = importlib.import_module('.simple_messaging_api', package=app)
 
-                    real_phone = message_module.annotate_messsage(outgoing, request.POST)
-                except ImportError:
-                    pass
-                except AttributeError:
-                    pass
+                message_module.annotate_messsage(outgoing, request.POST)
+            except ImportError:
+                pass
+            except AttributeError:
+                pass
 
         call_command('simple_messaging_send_pending_messages')
 
