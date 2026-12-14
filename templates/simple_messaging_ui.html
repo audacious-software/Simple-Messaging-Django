@@ -37,8 +37,8 @@
                 </div>
                 <div class="col-md-3 pb-3 mt-3">
                     <div class="input-group">
-                        <input type="text" class="form-control" id="phone_number" placeholder="Identifier" aria-label="Identifier" aria-describedby="phone-addon">
-                        <span class="input-group-text material-icons" id="phone-addon">person</span>
+                        <input type="text" class="form-control" id="destination" placeholder="Identifier" aria-label="Identifier" aria-describedby="destination-addon">
+                        <span class="input-group-text material-icons" id="destination-addon">person</span>
                     </div>
                 </div>
             </div>
@@ -116,12 +116,12 @@
 		window.startMessagesAt = {{ when }}
 
 		{% if identifier %}
-			window.lastPhone = "{{ identifier }}"
+			window.lastDestination = "{{ identifier }}"
 		{% else %}
-			{% if request.session.simple_messaging_ui_last_phonenumber %}
-				window.lastPhone = "{{ request.session.simple_messaging_ui_last_phonenumber }}"
+			{% if request.session.simple_messaging_ui_last_destination %}
+				window.lastDestination = "{{ request.session.simple_messaging_ui_last_destination }}"
 			{% else %}
-				window.lastPhone = "";
+				window.lastDestination = "";
 			{% endif %}
 		{% endif %}
 

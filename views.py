@@ -296,9 +296,12 @@ def simple_messaging_send_json(request): # pylint: disable=too-many-locals, too-
             try:
                 message_module = importlib.import_module('.simple_messaging_api', package=app)
 
-                destination = message_module.fetch_destination(destination)
+                new_dest = message_module.fetch_destination(destination)
 
-                break
+                if new_dest is not None:
+                    destination = new_dest
+
+                    break
             except ImportError:
                 pass
             except AttributeError:

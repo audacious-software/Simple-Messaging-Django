@@ -208,7 +208,7 @@ $(document).ready(function () {
           $('.loading_message').html('Loading older messages&#8230;')
           $('.loading_spinner').show()
 
-          fetchMessages(window.lastPhone, function () {
+          fetchMessages(window.lastDestination, function () {
             $('.messages_load_more').hide()
           }, -1)
         })
@@ -262,7 +262,7 @@ $(document).ready(function () {
           $('.loading_message').html('Loading older messages&#8230;')
           $('.loading_spinner').show()
 
-          fetchMessages(window.lastPhone, function () {
+          fetchMessages(window.lastDestination, function () {
             $('.messages_load_more').hide()
           }, -1)
         })
@@ -317,16 +317,16 @@ $(document).ready(function () {
     })
   }
 
-  const fetchMessages = function (phone, success, since = 0) {
+  const fetchMessages = function (destination, success, since = 0) {
     const payload = {
-      phone,
+      destination,
       since
     }
 
     let loadMore = false
 
-    if (cachedMessages[phone] !== undefined) {
-      const messages = cachedMessages[phone]
+    if (cachedMessages[destination] !== undefined) {
+      const messages = cachedMessages[destination]
 
       if (since === 0 && messages.length > 0) {
         payload.since = messages[messages.length - 1].timestamp
@@ -346,17 +346,17 @@ $(document).ready(function () {
     }
 
     $.post('messages.json', payload, function (data) {
-      if (cachedMessages[phone] === undefined) {
-        cachedMessages[phone] = []
+      if (cachedMessages[destination] === undefined) {
+        cachedMessages[destination] = []
       }
 
       const toLoad = []
 
       data.forEach(function (message) {
-        const index = cachedMessages[phone].findIndex(stored => (stored.message === message.message) && (stored.timestamp === message.timestamp))
+        const index = cachedMessages[destination].findIndex(stored => (stored.message === message.message) && (stored.timestamp === message.timestamp))
 
         if (index === -1) {
-          cachedMessages[phone].push(message)
+          cachedMessages[destination].push(message)
 
           toLoad.push(message)
         }
@@ -366,7 +366,7 @@ $(document).ready(function () {
         return a.timestamp - b.timestamp
       })
 
-      cachedMessages[phone].sort(function (a, b) {
+      cachedMessages[destination].sort(function (a, b) {
         return a.timestamp - b.timestamp
       })
 
@@ -379,8 +379,8 @@ $(document).ready(function () {
   const refreshIDs = []
 
   const refresh = function (start = 0) {
-    if (window.lastPhone.length >= 0) {
-      fetchMessages(window.lastPhone, function () {
+    if (window.lastDestination.length >= 0) {
+      fetchMessages(window.lastDestination, function () {
         while (refreshIDs.length > 0) {
           const refreshID = refreshIDs.pop()
 
@@ -412,32 +412,32 @@ $(document).ready(function () {
   $('.simple_message_ui_box')[0].click()
 
   const toggleSend = function () {
-    const phone = $('#phone_number').val()
+    const destination = $('#destination').val()
     const message = $('#message').val().trim()
 
     const attachment = $('#attachment')[0].files[0]
 
-    if (attachment === undefined && (message.length === 0 || phone.length === 0)) {
+    if (attachment === undefined && (message.length === 0 || destination.length === 0)) {
       $('#send_button').prop('disabled', true)
     } else {
       $('#send_button').prop('disabled', false)
     }
   }
 
-  $('#phone_number').on('keyup change', function (e) {
-    const phone = $('#phone_number').val()
+  $('#destination').on('keyup change', function (e) {
+    const destination = $('#destination').val()
 
-    if (phone !== window.lastPhone) {
+    if (destination !== window.lastDestination) {
       $('#message_box').html('')
-      window.lastPhone = phone
+      window.lastDestination = destination
 
-      if (cachedMessages[phone] !== undefined) {
-        loadMessages(cachedMessages[phone])
+      if (cachedMessages[destination] !== undefined) {
+        loadMessages(cachedMessages[destination])
       } else {
         refresh(window.startMessagesAt)
       }
 
-      window.lastPhone = phone
+      window.lastDestination = destination
     }
 
     toggleSend()
@@ -470,13 +470,13 @@ $(document).ready(function () {
     eventObj.preventDefault()
 
     const message = $('#message').val().trim()
-    const phone = $('#phone_number').val() // .replace(/[^\d]/g, '');
+    const destination = $('#destination').val() // .replace(/[^\d]/g, '');
 
     const attachment = $('#attachment')[0].files[0]
 
     const formData = new FormData()
 
-    formData.append('phone', phone)
+    formData.append('destination', destination)
     formData.append('message', message)
     formData.append('channel', window.selectedMessagingChannel)
     formData.append('attachment', attachment)
@@ -495,7 +495,7 @@ $(document).ready(function () {
 
         updateCount()
 
-        fetchMessages(phone, function () {})
+        fetchMessages(destination, function () {})
       },
       data: formData,
       cache: false,
@@ -505,12 +505,12 @@ $(document).ready(function () {
     })
   })
 
-  if (window.lastPhone !== '') {
-    $('#phone_number').val(window.lastPhone)
+  if (window.lastDestination !== '') {
+    $('#destination').val(window.lastDestination)
 
-    window.lastPhone = ''
+    window.lastDestination = ''
 
-    $('#phone_number').change()
+    $('#destination').change()
   }
 
   $('.precomposed-message').click(function (eventObj) {
