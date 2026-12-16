@@ -642,7 +642,7 @@ class IncomingMessage(models.Model):
 
         return current_sender
 
-    def update_sender(self, new_sender, force=False):
+    def update_sender(self, new_sender, force=False, skip_save=False):
         if force is False and new_sender == self.current_sender():
             return # Same as current - don't add
 
@@ -653,11 +653,12 @@ class IncomingMessage(models.Model):
         else:
             self.sender = new_sender
 
-        self.save()
+        if skip_save is False:
+            self.save()
 
-    def encrypt_sender(self):
+    def encrypt_sender(self, skip_save=False):
         if self.sender.startswith('secret:') is False:
-            self.update_sender(self.sender, force=True)
+            self.update_sender(self.sender, force=True, skip_save=skip_save)
 
     def media_urls(self):
         urls = []
@@ -669,9 +670,6 @@ class IncomingMessage(models.Model):
                 pass
 
         return urls
-
-
-
 
 class IncomingMessageMedia(models.Model):
     message = models.ForeignKey(IncomingMessage, related_name='media', on_delete=models.CASCADE)
